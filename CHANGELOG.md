@@ -1,3 +1,12 @@
+## v4.3.0
+
+More routes parsed instead of `Broken`: upgrade to [osmptparser v4.3.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
+
+ - Changed: `get_public_transports(gap)` parses more routes that were `Broken` (501): loops listed apart from the route are spliced in, the sort is tried from every piece, and dead ends listed once are driven out and back (never along a one-way street).
+ - Changed: gaps are joined only when no line exists without joining, and then between chains of ways that share a node, so some lines and their 102/103 statuses change.
+ - Added: `status.code` 104 (one small way removed), 105 (one small disconnected group removed) and 106 (ways listed twice kept once), used when nothing else gives a line.
+ - Changed: the geometry is reversed when most of its one-way length goes against the ways (not for rail routes).
+
 ## v4.2.0
 
 Route itineraries by member role: upgrade to [osmptparser v4.2.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).

@@ -26,7 +26,7 @@ for pt in pts:
     pt.info          # dict of osm metadata: version, timestamp (epoch seconds), changeset, uid, user
     pt.geometry      # list of linestrings, each a list of (lon, lat); 1 linestring when fully joined
     pt.stops         # list of Node(id, lon, lat, tags, role) in relation member order; role is the osm member role ('stop', 'platform', ...)
-    pt.status.code   # 0 ok, 101 sorted, 102 joined, 103 joined+sorted, 501 broken
+    pt.status.code   # 0 ok, 101 sorted, 102 joined, 103 joined+sorted, 104 way removed, 105 group removed, 106 duplicates removed, 501 broken
     pt.status.detail
 ```
 
