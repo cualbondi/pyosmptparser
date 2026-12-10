@@ -1,3 +1,9 @@
+## v4.3.1
+
+Performance fix: upgrade to [osmptparser v4.3.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
+
+ - Fixed: eliminate quadratic `Vec<Node>` cloning and prune redundant retries on large `Broken` PTv2 relations (full France parsing drops from >5h to ~3m with identical parse statuses).
+
 ## v4.3.0
 
 More routes parsed instead of `Broken`: upgrade to [osmptparser v4.3.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
