@@ -18,7 +18,7 @@ Prebuilt wheels are published for Linux (glibc >= 2.28 and musl, x86_64 and aarc
 import pyosmptparser
 
 p = pyosmptparser.Parser.new_ptv2('ecuador-latest.osm.pbf')   # all PTv2 route relations
-pts = p.get_public_transports(150)                            # join ways with gaps up to 150 m
+pts = p.get_public_transports()
 
 for pt in pts:
     pt.id            # osm relation id
@@ -26,9 +26,39 @@ for pt in pts:
     pt.info          # dict of osm metadata: version, timestamp (epoch seconds), changeset, uid, user
     pt.geometry      # list of linestrings, each a list of (lon, lat); 1 linestring when fully joined
     pt.stops         # list of Node(id, lon, lat, tags, role) in relation member order; role is the osm member role ('stop', 'platform', ...)
-    pt.status.code   # 0 ok, 101 sorted, 102 joined, 103 joined+sorted, 104 way removed, 105 group removed, 106 duplicates removed, 501 broken
-    pt.status.detail
+    pt.checker       # is the relation mapped as PTv2 asks: {'checks': [...], 'issues': [...]}
+    pt.converter     # workarounds needed to build the geometry: {'checks': [...], 'issues': [...]}
 ```
+
+`checker` and `converter` are the reports of osmptparser as dicts, see [its README](https://github.com/cualbondi/osmptparser#ptv2-options-and-reports) for every check:
+
+```python
+for check in pt.checker['checks']:
+    check['check'], check['group'], check['category'], check['status']   # 'ways_sorted', 'ways', 'ptv2', 'error'
+for issue in pt.checker['issues']:
+    issue['check'], issue['severity'], issue['message']
+    issue['elements']                                                    # [{'type': 'way', 'id': 111}, ...]
+    issue['bbox']                                                        # [minLon, minLat, maxLon, maxLat]
+    issue['data']                                                        # machine-readable details
+
+broken = any(c['check'] == 'broken' and c['status'] == 'error' for c in pt.converter['checks'])
+```
+
+Options are the [osmptparser options](https://github.com/cualbondi/osmptparser#options), as a dict or a JSON string. An unknown key raises `ValueError`.
+
+```python
+options = {
+    'modes': ['bus', 'trolleybus'],                           # route=* values loaded
+    'check': {'stops_near_route': {'max_distance_m': 50}},    # False: do not check, pt.checker is None
+    'convert': {'workarounds': {                              # False: do not convert, pt.converter is None
+        'join_gaps': {'max_gap_m': 500},                      # default 150
+        'remove_duplicates': False,
+    }},
+}
+pyosmptparser.Parser.new_ptv2('ecuador-latest.osm.pbf', options=options)
+```
+
+The file can also be OSM JSON (Overpass) or OSM XML (the `/full` download of a relation); the format is detected from its content.
 
 Areas (administrative boundaries, or any tag filter):
 
@@ -44,7 +74,7 @@ for area in areas:
     area.geometry    # multipolygon: list of polygons, each a list of rings, each a closed list of (lon, lat);
                      # ring 0 of a polygon is the outer ring (osm role 'outer'), the rest are holes ('inner').
                      # [] when status is broken
-    area.status      # same ParseStatus as public transports
+    area.status      # ParseStatus: .code (0 ok, 101 sorted, 102 joined, 103 joined+sorted, 501 broken) and .detail
 ```
 
 Rings are chained by shared nodes whatever the member order, gaps up to `gap` meters are bridged, and an area with any ring that cannot be closed is reported broken with an empty geometry. For GeoDjango/shapely: `MultiPolygon(*[Polygon(*rings) for rings in area.geometry])`.

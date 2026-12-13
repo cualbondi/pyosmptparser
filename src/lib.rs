@@ -1,10 +1,33 @@
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyType;
 
-use osmptparser::{Parser as LibParser, Tags};
+use osmptparser::{Options, Parser as LibParser, Report, Tags};
 
 fn threads(num_threads_option: Option<usize>) -> usize {
     num_threads_option.unwrap_or_else(num_cpus::get)
+}
+
+/// osmptparser options from None (defaults), a dict or a JSON string
+fn options(py: Python<'_>, options: Option<Bound<'_, PyAny>>) -> PyResult<Options> {
+    let json = match options {
+        None => return Ok(Options::default()),
+        Some(o) => match o.extract::<String>() {
+            Ok(text) => text,
+            Err(_) => py.import("json")?.call_method1("dumps", (o,))?.extract()?,
+        },
+    };
+    Options::from_json(&json).map_err(PyValueError::new_err)
+}
+
+/// a report as the dict of its JSON: {'checks': [...], 'issues': [...]}
+fn report<'py>(py: Python<'py>, report: &Option<Report>) -> PyResult<Bound<'py, PyAny>> {
+    match report {
+        None => Ok(py.None().into_bound(py)),
+        Some(r) => py
+            .import("json")?
+            .call_method1("loads", (r.to_json().to_string(),)),
+    }
 }
 
 #[pyclass(dict)]
@@ -81,7 +104,8 @@ struct PublicTransport {
     pub info: Tags,
     pub stops: Vec<Node>,
     pub geometry: Vec<Vec<(f64, f64)>>, // lon, lat
-    pub status: ParseStatus,
+    pub checker: Option<Report>,
+    pub converter: Option<Report>,
 }
 
 #[pymethods]
@@ -106,17 +130,23 @@ impl PublicTransport {
         Ok(self.geometry.clone().into_pyobject(py)?.into_any())
     }
 
-    #[getter(status)]
-    fn get_status(&self) -> ParseStatus {
-        self.status.clone()
+    /// PTv2 checks of the relation, None when the checker is off
+    #[getter(checker)]
+    fn get_checker<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.checker)
+    }
+
+    /// workarounds applied to build the geometry, None when the converter is off
+    #[getter(converter)]
+    fn get_converter<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.converter)
     }
 
     fn __repr__(&self) -> String {
         format!(
-            "PublicTransport(id={}, name={:?}, status={})",
+            "PublicTransport(id={}, name={:?})",
             self.id,
-            self.tags.get("name").map(String::as_str).unwrap_or(""),
-            self.status.code
+            self.tags.get("name").map(String::as_str).unwrap_or("")
         )
     }
 }
@@ -186,17 +216,20 @@ struct Parser {
 
 #[pymethods]
 impl Parser {
-    /// Parse the public transport v2 relations of a .pbf file
+    /// Parse the public transport v2 relations of a .pbf, OSM JSON or OSM XML file.
+    /// `options` are the osmptparser options as a dict or a JSON string
     #[classmethod]
-    #[pyo3(signature = (path, num_threads=None))]
+    #[pyo3(signature = (path, num_threads=None, options=None))]
     fn new_ptv2(
         _cls: &Bound<'_, PyType>,
         py: Python<'_>,
         path: String,
         num_threads: Option<usize>,
+        options: Option<Bound<'_, PyAny>>,
     ) -> PyResult<Self> {
         let n = threads(num_threads);
-        let p = py.detach(move || LibParser::new_ptv2(&path, n))?;
+        let options = self::options(py, options)?;
+        let p = py.detach(move || LibParser::new_ptv2(&path, n, &options))?;
         Ok(Parser { p })
     }
 
@@ -229,25 +262,23 @@ impl Parser {
         Ok(Parser { p })
     }
 
-    /// Build one PublicTransport per parsed relation, joining its ways with the given gap
-    /// tolerance in meters
-    fn get_public_transports(&self, py: Python<'_>, gap: f64) -> Vec<PublicTransport> {
+    /// Build one PublicTransport per parsed relation, checked against PTv2 and converted to
+    /// a linestring as the options given to `new_ptv2` say
+    fn get_public_transports(&self, py: Python<'_>) -> Vec<PublicTransport> {
         let p = self.p.clone();
         py.detach(move || {
-            p.par_map(&move |r| {
-                let (ways, status) = r.flatten_ways(gap, false);
-                PublicTransport {
-                    id: r.id,
-                    tags: r.tags,
-                    info: r.info,
-                    stops: r.stops.into_iter().map(Node::from).collect(),
-                    geometry: ways
-                        .iter()
-                        .map(|v| v.iter().map(|n| (n.lon, n.lat)).collect())
-                        .collect(),
-                    status: status.into(),
-                }
-            })
+            p.get_public_transports()
+                .into_iter()
+                .map(|pt| PublicTransport {
+                    id: pt.id,
+                    tags: pt.tags,
+                    info: pt.info,
+                    stops: pt.stops.into_iter().map(Node::from).collect(),
+                    geometry: pt.geometry,
+                    checker: pt.checker,
+                    converter: pt.converter,
+                })
+                .collect()
         })
     }
 
