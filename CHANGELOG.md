@@ -1,3 +1,14 @@
+## v5.0.0
+
+PTv2 checker, converter report and options: upgrade to [osmptparser v5.0.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md). Breaking release.
+
+ - Changed **(breaking)**: `get_public_transports()` lost its `gap` argument. The gap is the option `convert.workarounds.join_gaps.max_gap_m` (default 150) given to `Parser.new_ptv2(path, options=...)`.
+ - Changed **(breaking)**: `PublicTransport.status` is removed; `PublicTransport.converter` replaces it. Converter checks keep the v4 `code`: 0 is every check `ok`, 103 is `sorted` and `gaps_joined` both `warning`, 501 is `broken` with status `error`.
+ - Added: `PublicTransport.checker`, a report of 36 checks of the relation against Public Transport v2 (tags, members, stops, ways), and `PublicTransport.converter`, a report of the workarounds needed to build the linestring. Both are dicts with `checks` and `issues`, or `None` when switched off.
+ - Added: `options` argument of `Parser.new_ptv2` (dict or JSON string): the `route=*` `modes` loaded, the checks that run and their thresholds, the workarounds the converter may use and their thresholds. An invalid option raises `ValueError`.
+ - Added: OSM JSON and OSM XML files are read next to `.pbf`.
+ - Unchanged: areas (`get_areas(gap)`, `Area.status`).
+
 ## v4.3.1
 
 Performance fix: upgrade to [osmptparser v4.3.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
