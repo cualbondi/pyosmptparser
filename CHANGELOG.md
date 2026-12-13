@@ -7,6 +7,7 @@ PTv2 checker, converter report and options: upgrade to [osmptparser v5.0.0](http
  - Added: `PublicTransport.checker`, a report of 36 checks of the relation against Public Transport v2 (tags, members, stops, ways), and `PublicTransport.converter`, a report of the workarounds needed to build the linestring. Both are dicts with `checks` and `issues`, or `None` when switched off.
  - Added: `options` argument of `Parser.new_ptv2` (dict or JSON string): the `route=*` `modes` loaded, the checks that run and their thresholds, the workarounds the converter may use and their thresholds. An invalid option raises `ValueError`.
  - Added: OSM JSON and OSM XML files are read next to `.pbf`.
+ - Changed **(breaking)**: a parser built with a custom filter, `Parser(path, filter)`, takes no options, so its `get_public_transports()` converts with the defaults (150 m gap).
  - Unchanged: areas (`get_areas(gap)`, `Area.status`).
 
 ## v4.3.1
