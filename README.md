@@ -4,6 +4,8 @@ Python bindings for [osmptparser](https://github.com/cualbondi/osmptparser), a f
 
 pypi package: https://pypi.org/project/pyosmptparser/
 
+Live web tool: [Cualbondi PTv2 route checker and fixer](https://cualbondi.com/osmptv2-broken/) ([Cualbondi](https://cualbondi.com/)).
+
 ## Install
 
 ```

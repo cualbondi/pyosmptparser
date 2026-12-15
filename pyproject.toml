@@ -24,6 +24,8 @@ Homepage = "https://github.com/cualbondi/pyosmptparser"
 Repository = "https://github.com/cualbondi/pyosmptparser"
 Changelog = "https://github.com/cualbondi/pyosmptparser/blob/master/CHANGELOG.md"
 "Rust library" = "https://github.com/cualbondi/osmptparser"
+"Live PTv2 checker" = "https://cualbondi.com/osmptv2-broken/"
+Cualbondi = "https://cualbondi.com/"
 
 [tool.maturin]
 bindings = "pyo3"
