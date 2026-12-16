@@ -1,3 +1,9 @@
+## v5.0.1
+
+Bugfix: upgrade to [osmptparser v5.0.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
+
+ - Fixed: `gaps_joined` no longer emits 0 m warnings (or duplicates the shared node) when joined pieces share an endpoint node.
+
 ## v5.0.0
 
 PTv2 checker, converter report and options: upgrade to [osmptparser v5.0.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md). Breaking release.
