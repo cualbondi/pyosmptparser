@@ -177,7 +177,7 @@ def test_checker_report():
     pts = pyosmptparser.Parser.new_ptv2('areas.pbf').get_public_transports()
     out_of_order = pts[1]
     checker = out_of_order.checker
-    assert len(checker['checks']) == 36
+    assert len(checker['checks']) == 37
     assert {c['category'] for c in checker['checks']} == {'ptv2', 'custom'}
     assert _status(checker, 'required_tags') == 'ok'
     assert _status(checker, 'ways_sorted') == 'error'

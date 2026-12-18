@@ -1,3 +1,9 @@
+## v5.1.0
+
+Upgrade to [osmptparser v5.1.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
+
+ - Added: `schedule_tags` checker rule (`info` when `opening_hours`/`interval`/`interval:conditional` are missing; `warning` when `interval`, `interval:conditional` or `duration` has invalid OSM duration syntax).
+
 ## v5.0.1
 
 Bugfix: upgrade to [osmptparser v5.0.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
