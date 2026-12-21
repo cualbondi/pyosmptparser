@@ -2,7 +2,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyType;
 
-use osmptparser::{Options, Parser as LibParser, Report, Tags};
+use osmptparser::{Options, OsmType, Parser as LibParser, Report, StationGeometry, Tags};
 
 fn threads(num_threads_option: Option<usize>) -> usize {
     num_threads_option.unwrap_or_else(num_cpus::get)
@@ -27,6 +27,22 @@ fn report<'py>(py: Python<'py>, report: &Option<Report>) -> PyResult<Bound<'py, 
         Some(r) => py
             .import("json")?
             .call_method1("loads", (r.to_json().to_string(),)),
+    }
+}
+
+fn osm_type_name(t: OsmType) -> &'static str {
+    match t {
+        OsmType::Node => "node",
+        OsmType::Way => "way",
+        OsmType::Relation => "relation",
+    }
+}
+
+fn osm_type_char(t: OsmType) -> &'static str {
+    match t {
+        OsmType::Node => "n",
+        OsmType::Way => "w",
+        OsmType::Relation => "r",
     }
 }
 
@@ -73,6 +89,37 @@ impl Node {
 
 #[pyclass]
 #[derive(Clone)]
+struct Member {
+    #[pyo3(get, set)]
+    pub osm_type: String,
+    #[pyo3(get, set)]
+    pub id: u64,
+    #[pyo3(get, set)]
+    pub role: String,
+}
+
+impl From<osmptparser::Member> for Member {
+    fn from(m: osmptparser::Member) -> Self {
+        Member {
+            osm_type: osm_type_name(m.osm_type).to_string(),
+            id: m.id,
+            role: m.role,
+        }
+    }
+}
+
+#[pymethods]
+impl Member {
+    fn __repr__(&self) -> String {
+        format!(
+            "Member(osm_type={:?}, id={}, role={:?})",
+            self.osm_type, self.id, self.role
+        )
+    }
+}
+
+#[pyclass]
+#[derive(Clone)]
 struct ParseStatus {
     #[pyo3(get, set)]
     code: u64,
@@ -97,6 +144,7 @@ impl From<osmptparser::ParseStatus> for ParseStatus {
 }
 
 #[pyclass(dict)]
+#[derive(Clone)]
 struct PublicTransport {
     #[pyo3(get, set)]
     pub id: u64,
@@ -106,6 +154,24 @@ struct PublicTransport {
     pub geometry: Vec<Vec<(f64, f64)>>, // lon, lat
     pub checker: Option<Report>,
     pub converter: Option<Report>,
+    pub route_master_ids: Vec<u64>,
+    pub stop_area_ids: Vec<u64>,
+}
+
+impl From<osmptparser::PublicTransport> for PublicTransport {
+    fn from(pt: osmptparser::PublicTransport) -> Self {
+        PublicTransport {
+            id: pt.id,
+            tags: pt.tags,
+            info: pt.info,
+            stops: pt.stops.into_iter().map(Node::from).collect(),
+            geometry: pt.geometry,
+            checker: pt.checker,
+            converter: pt.converter,
+            route_master_ids: pt.route_master_ids,
+            stop_area_ids: pt.stop_area_ids,
+        }
+    }
 }
 
 #[pymethods]
@@ -142,11 +208,342 @@ impl PublicTransport {
         report(py, &self.converter)
     }
 
+    #[getter(route_master_ids)]
+    fn get_route_master_ids(&self) -> Vec<u64> {
+        self.route_master_ids.clone()
+    }
+
+    #[getter(stop_area_ids)]
+    fn get_stop_area_ids(&self) -> Vec<u64> {
+        self.stop_area_ids.clone()
+    }
+
     fn __repr__(&self) -> String {
         format!(
             "PublicTransport(id={}, name={:?})",
             self.id,
             self.tags.get("name").map(String::as_str).unwrap_or("")
+        )
+    }
+}
+
+#[pyclass(dict)]
+#[derive(Clone)]
+struct RouteMaster {
+    #[pyo3(get, set)]
+    pub id: u64,
+    pub tags: Tags,
+    pub info: Tags,
+    pub members: Vec<Member>,
+    pub checker: Option<Report>,
+}
+
+impl From<osmptparser::RouteMaster> for RouteMaster {
+    fn from(rm: osmptparser::RouteMaster) -> Self {
+        RouteMaster {
+            id: rm.id,
+            tags: rm.tags,
+            info: rm.info,
+            members: rm.members.into_iter().map(Member::from).collect(),
+            checker: rm.checker,
+        }
+    }
+}
+
+#[pymethods]
+impl RouteMaster {
+    #[getter(tags)]
+    fn get_tags<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.tags.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(info)]
+    fn get_info<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.info.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(members)]
+    fn get_members(&self) -> Vec<Member> {
+        self.members.clone()
+    }
+
+    #[getter(checker)]
+    fn get_checker<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.checker)
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "RouteMaster(id={}, name={:?})",
+            self.id,
+            self.tags.get("name").map(String::as_str).unwrap_or("")
+        )
+    }
+}
+
+#[pyclass(dict)]
+#[derive(Clone)]
+struct StopArea {
+    #[pyo3(get, set)]
+    pub id: u64,
+    pub tags: Tags,
+    pub info: Tags,
+    pub members: Vec<Member>,
+    pub station_ids: Vec<(String, u64)>,
+    pub stop_area_group_ids: Vec<u64>,
+    pub checker: Option<Report>,
+}
+
+impl From<osmptparser::StopArea> for StopArea {
+    fn from(sa: osmptparser::StopArea) -> Self {
+        StopArea {
+            id: sa.id,
+            tags: sa.tags,
+            info: sa.info,
+            members: sa.members.into_iter().map(Member::from).collect(),
+            station_ids: sa
+                .station_ids
+                .into_iter()
+                .map(|(t, id)| (osm_type_char(t).to_string(), id))
+                .collect(),
+            stop_area_group_ids: sa.stop_area_group_ids,
+            checker: sa.checker,
+        }
+    }
+}
+
+#[pymethods]
+impl StopArea {
+    #[getter(tags)]
+    fn get_tags<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.tags.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(info)]
+    fn get_info<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.info.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(members)]
+    fn get_members(&self) -> Vec<Member> {
+        self.members.clone()
+    }
+
+    #[getter(station_ids)]
+    fn get_station_ids(&self) -> Vec<(String, u64)> {
+        self.station_ids.clone()
+    }
+
+    #[getter(stop_area_group_ids)]
+    fn get_stop_area_group_ids(&self) -> Vec<u64> {
+        self.stop_area_group_ids.clone()
+    }
+
+    #[getter(checker)]
+    fn get_checker<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.checker)
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "StopArea(id={}, name={:?})",
+            self.id,
+            self.tags.get("name").map(String::as_str).unwrap_or("")
+        )
+    }
+}
+
+#[pyclass(dict)]
+#[derive(Clone)]
+struct Station {
+    #[pyo3(get, set)]
+    pub id: u64,
+    #[pyo3(get, set)]
+    pub id_type: String,
+    pub tags: Tags,
+    pub info: Tags,
+    pub geometry: StationGeometry,
+    pub checker: Option<Report>,
+}
+
+impl From<osmptparser::Station> for Station {
+    fn from(s: osmptparser::Station) -> Self {
+        Station {
+            id: s.id,
+            id_type: osm_type_char(s.osm_type).to_string(),
+            tags: s.tags,
+            info: s.info,
+            geometry: s.geometry,
+            checker: s.checker,
+        }
+    }
+}
+
+#[pymethods]
+impl Station {
+    #[getter(tags)]
+    fn get_tags<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.tags.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(info)]
+    fn get_info<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.info.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(geometry_type)]
+    fn get_geometry_type(&self) -> Option<&'static str> {
+        match self.geometry {
+            StationGeometry::Point(_) => Some("Point"),
+            StationGeometry::Polygon(_) => Some("Polygon"),
+            StationGeometry::MultiPolygon(_) => Some("MultiPolygon"),
+            StationGeometry::None => None,
+        }
+    }
+
+    #[getter(geometry)]
+    fn get_geometry<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        match &self.geometry {
+            StationGeometry::Point(p) => Ok((*p).into_pyobject(py)?.into_any()),
+            StationGeometry::Polygon(poly) => Ok(poly.clone().into_pyobject(py)?.into_any()),
+            StationGeometry::MultiPolygon(mp) => Ok(mp.clone().into_pyobject(py)?.into_any()),
+            StationGeometry::None => Ok(py.None().into_bound(py)),
+        }
+    }
+
+    #[getter(checker)]
+    fn get_checker<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.checker)
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "Station(id={}{}, name={:?})",
+            self.id_type,
+            self.id,
+            self.tags.get("name").map(String::as_str).unwrap_or("")
+        )
+    }
+}
+
+#[pyclass(dict)]
+#[derive(Clone)]
+struct StopAreaGroup {
+    #[pyo3(get, set)]
+    pub id: u64,
+    pub tags: Tags,
+    pub info: Tags,
+    pub members: Vec<Member>,
+    pub checker: Option<Report>,
+}
+
+impl From<osmptparser::StopAreaGroup> for StopAreaGroup {
+    fn from(g: osmptparser::StopAreaGroup) -> Self {
+        StopAreaGroup {
+            id: g.id,
+            tags: g.tags,
+            info: g.info,
+            members: g.members.into_iter().map(Member::from).collect(),
+            checker: g.checker,
+        }
+    }
+}
+
+#[pymethods]
+impl StopAreaGroup {
+    #[getter(tags)]
+    fn get_tags<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.tags.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(info)]
+    fn get_info<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        Ok(self.info.as_ref().into_pyobject(py)?.into_any())
+    }
+
+    #[getter(members)]
+    fn get_members(&self) -> Vec<Member> {
+        self.members.clone()
+    }
+
+    #[getter(checker)]
+    fn get_checker<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        report(py, &self.checker)
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "StopAreaGroup(id={}, name={:?})",
+            self.id,
+            self.tags.get("name").map(String::as_str).unwrap_or("")
+        )
+    }
+}
+
+#[pyclass]
+struct PublicTransportSet {
+    pub routes: Vec<PublicTransport>,
+    pub route_masters: Vec<RouteMaster>,
+    pub stop_areas: Vec<StopArea>,
+    pub stations: Vec<Station>,
+    pub stop_area_groups: Vec<StopAreaGroup>,
+}
+
+impl From<osmptparser::PublicTransportSet> for PublicTransportSet {
+    fn from(set: osmptparser::PublicTransportSet) -> Self {
+        PublicTransportSet {
+            routes: set.routes.into_iter().map(PublicTransport::from).collect(),
+            route_masters: set
+                .route_masters
+                .into_iter()
+                .map(RouteMaster::from)
+                .collect(),
+            stop_areas: set.stop_areas.into_iter().map(StopArea::from).collect(),
+            stations: set.stations.into_iter().map(Station::from).collect(),
+            stop_area_groups: set
+                .stop_area_groups
+                .into_iter()
+                .map(StopAreaGroup::from)
+                .collect(),
+        }
+    }
+}
+
+#[pymethods]
+impl PublicTransportSet {
+    #[getter(routes)]
+    fn get_routes(&self) -> Vec<PublicTransport> {
+        self.routes.clone()
+    }
+
+    #[getter(route_masters)]
+    fn get_route_masters(&self) -> Vec<RouteMaster> {
+        self.route_masters.clone()
+    }
+
+    #[getter(stop_areas)]
+    fn get_stop_areas(&self) -> Vec<StopArea> {
+        self.stop_areas.clone()
+    }
+
+    #[getter(stations)]
+    fn get_stations(&self) -> Vec<Station> {
+        self.stations.clone()
+    }
+
+    #[getter(stop_area_groups)]
+    fn get_stop_area_groups(&self) -> Vec<StopAreaGroup> {
+        self.stop_area_groups.clone()
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "PublicTransportSet(routes={}, route_masters={}, stop_areas={}, stations={}, stop_area_groups={})",
+            self.routes.len(),
+            self.route_masters.len(),
+            self.stop_areas.len(),
+            self.stations.len(),
+            self.stop_area_groups.len()
         )
     }
 }
@@ -269,17 +666,16 @@ impl Parser {
         py.detach(move || {
             p.get_public_transports()
                 .into_iter()
-                .map(|pt| PublicTransport {
-                    id: pt.id,
-                    tags: pt.tags,
-                    info: pt.info,
-                    stops: pt.stops.into_iter().map(Node::from).collect(),
-                    geometry: pt.geometry,
-                    checker: pt.checker,
-                    converter: pt.converter,
-                })
+                .map(PublicTransport::from)
                 .collect()
         })
+    }
+
+    /// Build the normalized PTv2 set: routes plus their linked route masters, stop areas,
+    /// stations and stop area groups, each parsed and checked once
+    fn get_public_transport_set(&self, py: Python<'_>) -> PublicTransportSet {
+        let p = self.p.clone();
+        py.detach(move || PublicTransportSet::from(p.get_public_transport_set()))
     }
 
     /// Build one Area (multipolygon) per parsed relation plus one per parsed standalone
@@ -295,7 +691,13 @@ impl Parser {
 fn pyosmptparser(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_class::<Node>()?;
+    m.add_class::<Member>()?;
     m.add_class::<PublicTransport>()?;
+    m.add_class::<RouteMaster>()?;
+    m.add_class::<StopArea>()?;
+    m.add_class::<Station>()?;
+    m.add_class::<StopAreaGroup>()?;
+    m.add_class::<PublicTransportSet>()?;
     m.add_class::<Area>()?;
     m.add_class::<Parser>()?;
     m.add_class::<ParseStatus>()?;

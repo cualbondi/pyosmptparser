@@ -30,6 +30,19 @@ for pt in pts:
     pt.stops         # list of Node(id, lon, lat, tags, role) in relation member order; role is the osm member role ('stop', 'platform', ...)
     pt.checker       # is the relation mapped as PTv2 asks: {'checks': [...], 'issues': [...]}
     pt.converter     # workarounds needed to build the geometry: {'checks': [...], 'issues': [...]}
+    pt.route_master_ids  # list of route_master relation ids this route belongs to
+    pt.stop_area_ids     # list of stop_area relation ids linked to this route's stops/platforms
+```
+
+To also get the normalized linked PTv2 entities (`route_master`, `stop_area`, `station`, `stop_area_group`), each parsed and checked once:
+
+```python
+pt_set = p.get_public_transport_set()
+pt_set.routes            # list[PublicTransport]
+pt_set.route_masters     # list[RouteMaster]   (.id, .tags, .info, .members, .checker)
+pt_set.stop_areas        # list[StopArea]      (.id, .tags, .info, .members, .station_ids, .stop_area_group_ids, .checker)
+pt_set.stations          # list[Station]       (.id, .id_type, .tags, .info, .geometry_type, .geometry, .checker)
+pt_set.stop_area_groups  # list[StopAreaGroup] (.id, .tags, .info, .members, .checker)
 ```
 
 `checker` and `converter` are the reports of osmptparser as dicts, see [its README](https://github.com/cualbondi/osmptparser#ptv2-options-and-reports) for every check:
