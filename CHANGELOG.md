@@ -1,3 +1,12 @@
+## v6.0.0
+
+Normalized PTv2 output with linked relations: upgrade to [osmptparser v6.0.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
+
+ - Added: `Parser.get_public_transport_set()` returning `PublicTransportSet` (`routes`, `route_masters`, `stop_areas`, `stations`, `stop_area_groups`), where each linked entity is parsed and checked once.
+ - Added: `RouteMaster`, `StopArea`, `Station`, `StopAreaGroup`, and `Member` classes; `PublicTransport.route_master_ids` and `PublicTransport.stop_area_ids`.
+ - Added: 22 new checker rules (6 on `RouteMaster`, 7 on `StopArea`, 4 on `Station`, 4 on `StopAreaGroup`, plus `route_multiple_masters` on routes; 59 checks total).
+ - Unchanged: `Parser.get_public_transports()` and `Parser.get_areas(gap)` keep their existing return types.
+
 ## v5.1.0
 
 Upgrade to [osmptparser v5.1.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).

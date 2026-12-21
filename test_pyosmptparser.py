@@ -177,7 +177,7 @@ def test_checker_report():
     pts = pyosmptparser.Parser.new_ptv2('areas.pbf').get_public_transports()
     out_of_order = pts[1]
     checker = out_of_order.checker
-    assert len(checker['checks']) == 37
+    assert len(checker['checks']) == 38
     assert {c['category'] for c in checker['checks']} == {'ptv2', 'custom'}
     assert _status(checker, 'required_tags') == 'ok'
     assert _status(checker, 'ways_sorted') == 'error'
@@ -186,6 +186,49 @@ def test_checker_report():
     assert issue['elements'][0]['type'] == 'way'
     assert len(issue['bbox']) == 4
     assert isinstance(issue['message'], str) and isinstance(issue['data'], dict)
+
+
+def test_public_transport_set_linked_entities():
+    pt_set = pyosmptparser.Parser.new_ptv2('linked.pbf').get_public_transport_set()
+    assert len(pt_set.routes) > 0
+    assert len(pt_set.route_masters) > 0
+    assert len(pt_set.stop_areas) > 0
+    assert len(pt_set.stations) > 0
+    assert len(pt_set.stop_area_groups) > 0
+    assert 'PublicTransportSet(' in repr(pt_set)
+
+    rm_ids = {rm.id for rm in pt_set.route_masters}
+    sa_ids = {sa.id for sa in pt_set.stop_areas}
+    st_keys = {(st.id_type, st.id) for st in pt_set.stations}
+    sag_ids = {g.id for g in pt_set.stop_area_groups}
+
+    assert any(r.route_master_ids for r in pt_set.routes)
+    assert any(r.stop_area_ids for r in pt_set.routes)
+    for r in pt_set.routes:
+        assert set(r.route_master_ids) <= rm_ids
+        assert set(r.stop_area_ids) <= sa_ids
+
+    for rm in pt_set.route_masters:
+        assert len(rm.checker['checks']) == 6
+        assert isinstance(rm.tags, dict) and isinstance(rm.info, dict)
+        assert all(isinstance(m, pyosmptparser.Member) for m in rm.members)
+        assert 'RouteMaster(' in repr(rm)
+
+    for sa in pt_set.stop_areas:
+        assert len(sa.checker['checks']) == 7
+        assert set(sa.station_ids) <= st_keys
+        assert set(sa.stop_area_group_ids) <= sag_ids
+        assert 'StopArea(' in repr(sa)
+
+    for st in pt_set.stations:
+        assert len(st.checker['checks']) == 4
+        assert st.id_type in {'n', 'w', 'r'}
+        assert st.geometry_type in {'Point', 'Polygon', 'MultiPolygon', None}
+        assert 'Station(' in repr(st)
+
+    for g in pt_set.stop_area_groups:
+        assert len(g.checker['checks']) == 4
+        assert 'StopAreaGroup(' in repr(g)
 
 
 def test_options():
