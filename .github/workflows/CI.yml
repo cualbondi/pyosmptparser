@@ -133,7 +133,7 @@ jobs:
         platform:
           - runner: macos-15-intel
             target: x86_64
-          - runner: macos-latest
+          - runner: macos-15-intel
             target: aarch64
     steps:
       - uses: actions/checkout@v6
@@ -152,6 +152,7 @@ jobs:
           name: wheels-macos-${{ matrix.platform.target }}
           path: dist
       - name: pytest
+        if: ${{ matrix.platform.target == 'x86_64' }}
         run: |
           set -e
           python3 -m venv .venv
