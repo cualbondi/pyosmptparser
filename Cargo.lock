@@ -250,9 +250,9 @@ dependencies = [
 
 [[package]]
 name = "osmptparser"
-version = "6.0.0"
+version = "6.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9568bfeac26760fbc27dc2db5dfe39cbe9cef1b7a5ba960ae002ff7e0ff49b7"
+checksum = "f5dad28a1f0f83382f4907d73864bd5c9220ad8570e19f4cf7368a3cb69195ec"
 dependencies = [
  "crossbeam",
  "num_cpus",
@@ -376,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "pyosmptparser"
-version = "6.0.0"
+version = "6.0.1"
 dependencies = [
  "num_cpus",
  "osmptparser",
