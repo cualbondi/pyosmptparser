@@ -179,7 +179,7 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
-    needs: [lint, linux, musllinux, windows, macos, sdist]
+    needs: [lint, linux, musllinux, windows, sdist]
     environment: pypi
     permissions:
       id-token: write

@@ -154,6 +154,7 @@ struct PublicTransport {
     pub geometry: Vec<Vec<(f64, f64)>>, // lon, lat
     pub checker: Option<Report>,
     pub converter: Option<Report>,
+    pub way_order: Vec<u64>,
     pub route_master_ids: Vec<u64>,
     pub stop_area_ids: Vec<u64>,
 }
@@ -168,6 +169,7 @@ impl From<osmptparser::PublicTransport> for PublicTransport {
             geometry: pt.geometry,
             checker: pt.checker,
             converter: pt.converter,
+            way_order: pt.way_order,
             route_master_ids: pt.route_master_ids,
             stop_area_ids: pt.stop_area_ids,
         }
@@ -206,6 +208,12 @@ impl PublicTransport {
     #[getter(converter)]
     fn get_converter<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         report(py, &self.converter)
+    }
+
+    /// itinerary way ids in the order the converter walked them to build geometry
+    #[getter(way_order)]
+    fn get_way_order(&self) -> Vec<u64> {
+        self.way_order.clone()
     }
 
     #[getter(route_master_ids)]

@@ -1,3 +1,10 @@
+## v6.1.0
+
+Upgrade to [osmptparser v6.1.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): anchor closed loops at the first stop and expose `way_order`.
+
+ - Added: `PublicTransport.way_order` exposing the itinerary way IDs in the order the converter walked them to build `geometry`.
+ - Fixed: closed-loop route geometries are anchored at the first stop rather than an arbitrary splice point.
+
 ## v6.0.0
 
 Normalized PTv2 output with linked relations: upgrade to [osmptparser v6.0.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md).
