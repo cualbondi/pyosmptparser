@@ -1,3 +1,7 @@
+## v6.1.1
+
+Upgrade to [osmptparser v6.1.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): parse nameless PTv2 routes, mark missing `name` as questioned info, and drop the `via`-in-`name` subcheck.
+
 ## v6.1.0
 
 Upgrade to [osmptparser v6.1.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): anchor closed loops at the first stop and expose `way_order`.
