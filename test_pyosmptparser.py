@@ -264,3 +264,15 @@ def test_reads_osm_xml(tmp_path):
     pt, = pyosmptparser.Parser.new_ptv2(str(xml)).get_public_transports()
     assert pt.id == 20 and pt.geometry == [[(0.0, 0.0), (0.001, 0.0), (0.002, 0.0)]]
     assert repr(pt) == 'PublicTransport(id=20, name="Bus 1")'
+
+
+def test_drift_and_strict_2011():
+    def area_or_building(options):
+        pt_set = pyosmptparser.Parser.new_ptv2('linked.pbf', options=options).get_public_transport_set()
+        checks = [c for st in pt_set.stations for c in st.checker['checks'] if c['check'] == 'area_or_building']
+        return {(c['status'], c.get('drift')) for c in checks}
+
+    # a closed station way is an area without area=yes: the check does not run
+    assert ('error', 'contradicted') not in area_or_building(None)
+    assert ('skipped', 'contradicted') in area_or_building(None)
+    assert ('error', 'contradicted') in area_or_building({'check': {'strict_2011': True}})

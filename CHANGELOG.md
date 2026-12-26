@@ -1,3 +1,11 @@
+## v7.0.0
+
+Upgrade to [osmptparser v7.0.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md). Breaking release.
+
+ - Changed **(breaking)**: `questioned` is replaced by `drift` (`'relaxed'` or `'contradicted'`) in the checks and issues of the reports: where the checker drifts from the 2011 PTv2 proposal, see [ptv2-drift.md](https://github.com/cualbondi/osmptparser/blob/master/ptv2-drift.md).
+ - Changed **(breaking)**: station `area_or_building` no longer runs (`skipped`, reason `contradicted`), and a route `name` that is not `<ref>: <from> => <to>` is no longer reported.
+ - Added: `options={'check': {'strict_2011': True}}` judges by the 2011 proposal alone.
+
 ## v6.1.2
 
 Upgrade to [osmptparser v6.1.2](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): `recommended_tags` of stop areas is one `warning` when neither `name` nor `ref` is set; when only one of them is, the other is reported as `info`.

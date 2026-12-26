@@ -52,6 +52,7 @@ for check in pt.checker['checks']:
     check['check'], check['group'], check['category'], check['status']   # 'ways_sorted', 'ways', 'ptv2', 'error'
 for issue in pt.checker['issues']:
     issue['check'], issue['severity'], issue['message']
+    issue.get('drift')   # 'relaxed' or 'contradicted' where the checker drifts from the 2011 proposal
     issue['elements']                                                    # [{'type': 'way', 'id': 111}, ...]
     issue['bbox']                                                        # [minLon, minLat, maxLon, maxLat]
     issue['data']                                                        # machine-readable details
@@ -65,6 +66,7 @@ Options are the [osmptparser options](https://github.com/cualbondi/osmptparser#o
 options = {
     'modes': ['bus', 'trolleybus'],                           # route=* values loaded
     'check': {'stops_near_route': {'max_distance_m': 50}},    # False: do not check, pt.checker is None
+    # 'check': {'strict_2011': True}                          # judge by the 2011 PTv2 proposal alone
     'convert': {'workarounds': {                              # False: do not convert, pt.converter is None
         'join_gaps': {'max_gap_m': 500},                      # default 150
         'remove_duplicates': False,
