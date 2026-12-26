@@ -2,6 +2,8 @@
 
 Upgrade to [osmptparser v6.1.2](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): `recommended_tags` of stop areas is one `warning` when neither `name` nor `ref` is set; when only one of them is, the other is reported as `info`.
 
+No wheel for macOS on Apple Silicon in this release: pip builds it from the sdist, which needs Rust.
+
 ## v6.1.1
 
 Upgrade to [osmptparser v6.1.1](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): parse nameless PTv2 routes, mark missing `name` as questioned info, and drop the `via`-in-`name` subcheck.

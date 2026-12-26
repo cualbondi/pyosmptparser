@@ -133,8 +133,9 @@ jobs:
         platform:
           - runner: macos-15-intel
             target: x86_64
-          - runner: macos-latest
-            target: aarch64
+          # disabled: GitHub often has no arm64 macOS runner free, which blocks the release
+          # - runner: macos-latest
+          #   target: aarch64
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
