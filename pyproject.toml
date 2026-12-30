@@ -6,7 +6,7 @@ build-backend = "maturin"
 name = "pyosmptparser"
 # The version of the osmptparser crate it wraps (Cargo.toml), plus .postN for a release that only
 # changes the bindings.
-version = "7.2.0.post1"
+version = "7.3.0"
 description = "Python bindings for osmptparser, the OpenStreetMap public transport parser"
 readme = "README.md"
 requires-python = ">=3.9"

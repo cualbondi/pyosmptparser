@@ -1,3 +1,7 @@
+## v7.3.0
+
+Upgrade to [osmptparser v7.3.0](https://github.com/cualbondi/osmptparser/blob/master/CHANGELOG.md): `member_roles` on `public_transport=stop_area` relations accepts `entrance` alongside `stop`, `platform`, and the empty role.
+
 ## v7.2.0.post1
 
 Bindings only, still osmptparser v7.2.0: less memory and time reading the results, no change to what is parsed.
