@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **This repository has moved.**
+> `pyosmptparser` is now developed and released inside the [`cualbondi/osmptparser`](https://github.com/cualbondi/osmptparser/tree/master/pyosmptparser) monorepo.
+> Please open issues and pull requests there. The PyPI package (`pip install pyosmptparser`) is unchanged.
+
 # pyosmptparser
 
 Python bindings for [osmptparser](https://github.com/cualbondi/osmptparser), a fast, parallel parser that reads public transport (PTv2) relations and areas (administrative boundaries, or any tag filter) from an OpenStreetMap `.pbf` extract, reconnects broken/disconnected ways with some tolerance and returns each route as an ordered geometry plus its stops, and each area as a multipolygon.
